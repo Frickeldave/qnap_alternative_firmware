@@ -97,13 +97,65 @@ class MicroNASTests(unittest.TestCase):
         self.assertIn(guard, init)
         self.assertLess(init.index(guard), init.index("ROOTDEV=$(blkid"))
 
+    def test_switch_root_failure_has_recovery_path(self):
+        init = (self.project / "overlay/rescue/init").read_text(encoding="utf-8")
+        start = init.index("switch_root /newroot /sbin/init")
+        end = init.index("# Bewusst keine automatische Installation")
+        recovery = init[start:end]
+        self.assertIn("umount /newroot", recovery)
+        self.assertIn("start_qcontrol || true", recovery)
+        self.assertIn("dropbear -E -R -s -g -p 22", recovery)
+
+    def test_samba_config_restricts_protocols_and_users(self):
+        config = (self.project / "overlay/system/etc/samba/smb.conf").read_text(encoding="utf-8")
+        for expected in (
+            "server min protocol = SMB2",
+            "server max protocol = SMB3",
+            "disable netbios = yes",
+            "smb ports = 445",
+            "map to guest = Never",
+            "valid users = nas",
+            "guest ok = no",
+        ):
+            self.assertIn(expected, config)
+
+    def test_dropbear_disables_password_login(self):
+        options = (self.project / "board/dropbear-options.h").read_text(encoding="utf-8")
+        defaults = (self.project / "overlay/system/etc/default/dropbear").read_text(encoding="utf-8")
+        self.assertIn("#define DROPBEAR_SVR_PASSWORD_AUTH 0", options)
+        self.assertIn("#define DROPBEAR_SVR_PAM_AUTH 0", options)
+        self.assertIn('DROPBEAR_ARGS="-E -s -g -p 22"', defaults)
+
+    def test_syncthing_is_localhost_only_and_resource_limited(self):
+        script = (self.project / "overlay/system/etc/init.d/S95syncthing").read_text(encoding="utf-8")
+        for expected in (
+            "--gui-address=127.0.0.1:8384",
+            "GOMEMLIMIT=128MiB",
+            "GOGC=50",
+            "GOMAXPROCS=1",
+            "-c nas:nas",
+        ):
+            self.assertIn(expected, script)
+
+    def test_network_uses_persistent_dhcp_on_both_interfaces(self):
+        script = (self.project / "overlay/system/etc/init.d/S40network").read_text(encoding="utf-8")
+        commands = "\n".join(line for line in script.splitlines() if not line.strip().startswith("#"))
+        self.assertIn("for iface in eth0 eth1", commands)
+        self.assertIn('udhcpc -i "$iface" -n -s /etc/udhcpc.script', commands)
+        self.assertNotIn(" -q ", commands)
+
+    def test_smb_start_requires_data_mount(self):
+        script = (self.project / "overlay/system/etc/init.d/S91smb").read_text(encoding="utf-8")
+        self.assertIn("/proc/mounts", script)
+        self.assertLess(script.index("exit 0"), script.index("smbd -D"))
+
     def extract_start_qcontrol(self):
         init = (self.project / "overlay/rescue/init").read_text(encoding="utf-8")
         match = re.search(r"(?ms)^start_qcontrol\(\) \{\n.*?^\}$", init)
         self.assertIsNotNone(match)
         return match.group(0)
 
-    def run_qcontrol_scenario(self, fan_status, daemon_status):
+    def run_qcontrol_scenario(self, fan_status, daemon_status, socket_status=0):
         tempdir = tempfile.TemporaryDirectory(prefix="ts410-qcontrol-", dir="/tmp")
         self.addCleanup(tempdir.cleanup)
         root = Path(tempdir.name)
@@ -145,9 +197,10 @@ args = sys.argv[1:]
 pidfile = args[args.index("-p") + 1]
 with open(pidfile, "w", encoding="ascii") as handle:
     handle.write(str(os.getppid()))
-sock = socket.socket(socket.AF_UNIX)
-sock.bind(os.environ["MOCK_SOCKET"])
-sock.close()
+if int(os.environ.get("MOCK_SOCKET_STATUS", "0")) == 0:
+    sock = socket.socket(socket.AF_UNIX)
+    sock.bind(os.environ["MOCK_SOCKET"])
+    sock.close()
 """,
             encoding="utf-8",
         )
@@ -184,6 +237,7 @@ exit 0
         env = os.environ.copy()
         env["MOCK_FAN_STATUS"] = str(fan_status)
         env["MOCK_DAEMON_STATUS"] = str(daemon_status)
+        env["MOCK_SOCKET_STATUS"] = str(socket_status)
         result = subprocess.run(
             ["bash", str(harness)],
             text=True,
@@ -209,6 +263,12 @@ exit 0
 
     def test_qcontrol_daemon_failure_blocks_start(self):
         metrics, _, status = self.run_qcontrol_scenario(fan_status=0, daemon_status=1)
+        self.assertEqual(metrics.get("RESULT"), "1")
+        self.assertEqual(metrics.get("QCONTROL_OK"), "0")
+        self.assertIn("qcontrol-Dienst fehlt", status)
+
+    def test_qcontrol_missing_socket_blocks_start(self):
+        metrics, _, status = self.run_qcontrol_scenario(fan_status=0, daemon_status=0, socket_status=1)
         self.assertEqual(metrics.get("RESULT"), "1")
         self.assertEqual(metrics.get("QCONTROL_OK"), "0")
         self.assertIn("qcontrol-Dienst fehlt", status)

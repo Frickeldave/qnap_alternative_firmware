@@ -14,6 +14,7 @@ done
 for script in \
     ./build-ts410-micronas.sh \
     ./scripts/wsl-install.sh \
+    ./scripts/evaluate-built.sh \
     ./scripts/test-wsl.sh
 do
     bash -n "$script"

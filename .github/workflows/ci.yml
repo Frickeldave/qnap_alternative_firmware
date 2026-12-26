@@ -17,6 +17,7 @@ jobs:
         run: |
           bash -n build-ts410-micronas.sh
           bash -n scripts/wsl-install.sh
+          bash -n scripts/evaluate-built.sh
           bash -n scripts/test-wsl.sh
       - name: Builder and hardware mock tests
         run: bash scripts/test-wsl.sh
