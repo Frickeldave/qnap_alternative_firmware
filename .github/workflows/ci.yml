@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          bash -n build-ts410-micronas.sh
+          bash -n scripts/wsl-install.sh
+          bash -n scripts/test-wsl.sh
+      - name: Builder and hardware mock tests
+        run: bash scripts/test-wsl.sh
