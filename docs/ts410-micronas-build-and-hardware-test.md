@@ -8,6 +8,8 @@ Das zugehörige Canvas **TS-410 MicroNAS Builder** erzeugt einen experimentellen
 
 Ohne serielle Konsole ist eine Fehlersuche schwieriger. Ein funktionierender TFTP-Rückweg und vollständige Backups sind daher Pflicht, keine Option.
 
+> **Diese Anleitung beschreibt nur die destruktive Erstinstallation, kein In-place-Upgrade.** Sie formatiert die Testplatte und überschreibt Flash-Bereiche. Die alternative Firmware muss später auf vorhandener Installation mit erhaltenen Daten und Konfigurationen sowie Rollback aktualisierbar sein; dieser Updater ist derzeit nicht implementiert. Diese Anleitung deshalb niemals als Update-Verfahren verwenden.
+
 ## Was der Builder vorsieht
 
 - Buildroot 2025.02.20, Linux 6.12.117, BusyBox und glibc für ARMv5.
@@ -267,6 +269,12 @@ Der Dienst ist auf `GOMEMLIMIT=128MiB`, `GOGC=50` und `GOMAXPROCS=1` begrenzt. D
 Bevorzugt das vorbereitete Original-Image `F_TS-410_qnap` über die dokumentierte QNAP-TFTP-Recovery zurückspielen. Nicht während des Schreibens ausschalten. Danach QTS starten und die Testplatte sowie die Daten aus den Backups kontrollieren.
 
 Die Testpartitionen sind für QTS gegebenenfalls neu oder unbekannt. Formatierte Daten lassen sich nicht durch die Flash-Recovery zurückholen; dafür sind die getrennten Daten-Backups nötig.
+
+## 9. In-place-Upgrade der alternativen Firmware
+
+**Verbindliche Anforderung, derzeit nicht implementiert:** Ein späteres Update muss auf der vorhandenen MicroNAS-Installation laufen. Es darf weder ein komplettes Neuaufsetzen erfordern noch die Datenpartition formatieren. Nutzdaten und die ausdrücklich übernommenen Konfigurationen müssen erhalten bleiben; ein fehlgeschlagenes Update benötigt einen geprüften Rollback auf die vorherige funktionierende Version.
+
+Dafür werden noch ein versionsgeprüfter Updater, ein atomares beziehungsweise anderweitig abgesichertes Update-Verfahren, ein Boot-/Rollback-Mechanismus und Migrationsregeln für die Konfiguration benötigt. Die Abschnitte 3 und 4 dieser Anleitung erfüllen diese Anforderungen ausdrücklich nicht und dürfen nicht dafür verwendet werden. Vor einer Release-Freigabe sind Update und Rollback nach dem [Testplan](testplan.md) in Abschnitt 8.5 nachzuweisen.
 
 ## Technische Quellen
 
