@@ -11,8 +11,9 @@ Aufruf:
 --install  Installiert die Buildroot-/Testpakete mit apt-get und sudo.
 
 Voraussetzung: WSL2 oder natives Linux auf x86_64 mit Debian/Ubuntu.
-Es werden kein Firmware-Build, keine QEMU-Installation und keine Hardware-
-zugriffe ausgefuehrt.
+Es werden kein Firmware-Build und keine Hardware-Zugriffe ausgefuehrt.
+QEMU wird nur fuer Userland-Tests installiert, nicht fuer eine Systemboot-
+Emulation des TS-410.
 EOF
 }
 
@@ -49,7 +50,7 @@ fi
 check_commands() {
     local failed=0
     local cmd
-    for cmd in bash python3 ssh-keygen curl make gcc g++ bc bison flex cpio file git rsync wget unzip xz lzma; do
+    for cmd in bash python3 ssh-keygen curl make gcc g++ bc bison flex cpio file git rsync wget unzip xz lzma dtc qemu-arm-static readelf gzip tar; do
         if command -v "$cmd" >/dev/null 2>&1; then
             printf 'OK: %s\n' "$cmd"
         else
@@ -82,8 +83,8 @@ fi
 
 "${SUDO[@]}" apt-get update
 "${SUDO[@]}" apt-get install -y --no-install-recommends \
-    build-essential bc bison flex curl cpio file g++ gcc git \
-    libncurses-dev libssl-dev make openssh-client python3 rsync \
-    unzip wget xz-utils
+    binutils build-essential bc bison flex curl cpio device-tree-compiler \
+    file g++ gcc git gzip libncurses-dev libssl-dev make openssh-client \
+    python3 qemu-user-static rsync tar unzip wget xz-utils
 
 check_commands
