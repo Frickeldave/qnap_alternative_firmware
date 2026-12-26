@@ -22,6 +22,8 @@ Es gibt noch **kein geprüftes oder freigegebenes Flash-Image**. Beim Review wur
 
 **Deshalb ist Testplan-Stufe 1 derzeit nicht bestanden.** Bis der Fix und seine Format-Tests gemergt sind, dürfen keine weiteren Teststufen beginnen und darf nicht auf einem NAS geflasht werden. Das Projekt nicht produktiv und nicht direkt im Internet betreiben.
 
+**Weitere verbindliche Anforderung:** Die alternative Firmware muss auf einer vorhandenen Installation **in-place upgradebar** sein – ohne komplettes Neuaufsetzen, ohne Formatieren der Datenpartition und mit erhaltenen Daten und Konfigurationen sowie geprüftem Rollback. Das ist derzeit **nicht implementiert**. Die vorhandene Anleitung ist eine destruktive Erstinstallation und darf nicht als Update-Verfahren verwendet werden.
+
 Vor einem späteren Hardwaretest unbedingt die vollständige Anleitung lesen. Daten- und MTD-Backups sowie ein vorbereiteter TFTP-Rückweg sind Pflicht.
 
 ## Testplan und Mitarbeit

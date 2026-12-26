@@ -16,6 +16,7 @@ Dokumentationsänderungen und genau die Arbeiten zur Behebung dieses Stufe-1-Pro
 - Dokumentation in einfacher Sprache verbessern.
 - Automatisierte Tests und Fehlerfall-Tests ergänzen.
 - Build-, Rootfs-, Security- und Reproduzierbarkeitsprüfungen durchführen.
+- Nach der jeweiligen Freigabe den verbindlich geforderten In-place-Upgrade-Pfad der alternativen Firmware einschließlich Daten-/Konfigurationserhalt und Rollback implementieren und testen.
 - Review-Ergebnisse und verbleibende Grenzen in der Evaluierungsmatrix dokumentieren.
 - Lizenz- und Herkunftsnachweise vervollständigen.
 
@@ -69,6 +70,7 @@ Im Pull Request bitte angeben:
 - Welche echten Build-Artefakte wurden geprüft?
 - Was wurde **nicht** getestet?
 - Welche Testplan-Stufe wird dadurch betroffen?
+- Welche Auswirkungen gibt es auf In-place-Upgrades, Daten, Konfiguration und Rollback?
 - Gibt es Security-, Lizenz- oder Hardware-Auswirkungen?
 
 ## Verbindliche Prüfungen je Änderung
@@ -79,6 +81,7 @@ Im Pull Request bitte angeben:
 | Shell, Python oder Tests | `bash scripts/test-wsl.sh`, Syntaxprüfungen und CI |
 | Builder, Kernel, Images oder Paketrezepte | Automatische Tests **und** echter Cross-Build **und** `evaluate-built.sh` ohne und mit `--qemu` |
 | Bootformat oder Bootargs | Zusätzlich `mkimage -l`, positive und negative Format-Tests sowie dokumentierter Stock-Loader-Abgleich |
+| Upgrade-, Update- oder Rollback-Mechanismus | Update auf vorhandener Installation, Erhalt von Daten und Konfiguration, Abbruchfälle und Rollback in Software-Tests; vor Release zusätzlich Hardware-Nachweis nach Stufe 8.5 |
 | Rootfs oder Dienstkonfiguration | Rootfs-Evaluator, Rechte-/Schlüsselprüfung und konkrete Diensttests |
 | Hardwareanleitung | Vollständiges Backup, TFTP-Rückweg und ausdrückliche Sicherheitsfreigabe nach Testplan-Stufe 7 |
 

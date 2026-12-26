@@ -8,6 +8,12 @@ Ein „Gate“ ist dabei wie ein Tor: Ist es rot, wird gestoppt. Ist es grün, d
 
 > **Aktueller Status: Stufe 1 ist nicht bestanden.** Beim Review wurde festgestellt, dass der Builder derzeit ein rohes `zImage + DTB` statt des für den dokumentierten U-Boot-Aufruf benötigten uImage erzeugt. Bis der Fix und seine Format-Tests gemergt sind, darf nicht mit Stufe 2 fortgefahren werden. Auf kein NAS flashen.
 
+## Verbindliche Anforderung: In-place-Upgrade
+
+Die **alternative Firmware** muss auf einer bereits eingerichteten Installation aktualisiert werden können. Ein Update darf kein komplettes Neuaufsetzen erfordern und die Datenpartition nicht formatieren. Nutzdaten und die übernommenen Konfigurationen müssen erhalten bleiben. Ein fehlgeschlagenes Update muss über einen geprüften Rollback auf die vorherige funktionierende Version zurückführen können.
+
+**Diese Anforderung ist derzeit nicht implementiert.** Die vorhandene Hardwareanleitung beschreibt eine destruktive Erstinstallation mit Formatieren der Testplatte und Überschreiben von Flash-Bereichen. Sie ist ausdrücklich **kein Upgrade-Verfahren**. Bis Update, Daten-/Konfigurationserhalt und Rollback nachgewiesen sind, gibt es keine Release-Freigabe.
+
 ## Übersicht der Gates
 
 | Stufe | Thema | Wann ist die Stufe bestanden? |
@@ -18,8 +24,8 @@ Ein „Gate“ ist dabei wie ein Tor: Ist es rot, wird gestoppt. Ist es grün, d
 | 4 | Statische Artefakt-Prüfung | Evaluator und manuelle Boot-/Image-Checkliste sind fehlerfrei |
 | 5 | ARM-Userland und optional Syncthing | qemu-user-Tests bestehen; Syncthing entweder ebenfalls bestanden oder ausdrücklich als ungetestet markiert |
 | 6 | Fehlerfälle, Security und Reproduzierbarkeit | Alle Fehlerfall-Tests und Security-Checks bestehen; der zweite Build erzeugt identische Hashes |
-| 7 | Release-Review | Matrix und Protokoll sind vollständig; eine zweite Person erteilt schriftliches Go |
-| 8 | Optionaler Hardwaretest | Jeder Hardware-Abschnitt ist einzeln bestanden; bei jedem Unsicherheitspunkt wird gestoppt |
+| 7 | Review vor dem Hardwaretest | Matrix, Protokoll und Software-Tests sind vollständig; In-place-Upgrade ist implementiert; eine zweite Person erteilt schriftliches Go |
+| 8 | Optionaler Hardwaretest | Jeder Hardware-Abschnitt einschließlich In-place-Upgrade und Rollback ist einzeln bestanden; bei jedem Unsicherheitspunkt wird gestoppt |
 
 ## Kleine Begriffserklärung
 
@@ -28,6 +34,8 @@ Ein „Gate“ ist dabei wie ein Tor: Ist es rot, wird gestoppt. Ist es grün, d
 - **Image:** Eine Datei, die Kernel oder Dateisystem enthält.
 - **uImage:** Ein Kernel-Image mit zusätzlicher U-Boot-Kopfzeile. Beim aktuellen Projekt muss diese Kopfzeile noch ergänzt werden.
 - **Rootfs:** Das Dateisystem mit Programmen und Konfigurationen.
+- **In-place-Upgrade:** Aktualisierung der vorhandenen Installation ohne komplettes Neuaufsetzen; Daten und Konfiguration bleiben erhalten.
+- **Rollback:** Rücksprung auf die vorherige funktionierende Version, wenn ein Update fehlschlägt.
 - **CI:** Automatische Tests, die GitHub nach einem Push oder Pull Request ausführt.
 - **Exit-Code 0:** Der Befehl wurde erfolgreich beendet. Ein anderer Wert bedeutet meist einen Fehler.
 - **qemu-user:** Startet einzelne ARM-Programme auf einem x86-Computer, ohne den ganzen NAS zu starten.
@@ -235,7 +243,7 @@ Beide `diff`-Befehle müssen ohne Ausgabe enden und Exit-Code 0 liefern. `BUILD-
 
 Alle Fehlerfall-Tests bestehen, beide Hash-Vergleiche sind vollständig leer und jeder Security-Punkt ist dokumentiert. Schon ein Hash-Unterschied bedeutet: Reproduzierbarkeit nicht bestanden. Ursache beheben und Stufe 6 wiederholen. Sonst Stopp.
 
-## Stufe 7 – Release-Review und Go/No-Go
+## Stufe 7 – Review und Go für den Hardwaretest
 
 ### Erledigen
 
@@ -243,16 +251,17 @@ Alle Fehlerfall-Tests bestehen, beide Hash-Vergleiche sind vollständig leer und
 - [ ] Das Testprotokoll aus dem Anhang ist vollständig.
 - [ ] Commit-Hash und Image-Hashes sind festgehalten.
 - [ ] Bekannte Einschränkungen stehen in den Release-Notizen.
-- [ ] Eine zweite Person hat Code, Images und Protokoll unabhängig geprüft.
-- [ ] Diese zweite Person erteilt das Go **schriftlich**.
+- [ ] Der In-place-Upgrade-Pfad ist implementiert; Update, Daten-/Konfigurationserhalt und Rollback sind in Software-Tests nachgewiesen.
+- [ ] Eine zweite Person hat Code, Images, Upgrade-Pfad und Protokoll unabhängig geprüft.
+- [ ] Diese zweite Person erteilt das Go für den kontrollierten Hardwaretest **schriftlich**.
 
 ### Gate
 
-Ohne vollständige Matrix, vollständiges Protokoll und schriftliches Go einer zweiten Person gibt es **kein Release und keinen Hardwaretest**.
+Ohne vollständige Matrix, vollständiges Protokoll, nachgewiesenen In-place-Upgrade-Pfad und schriftliches Go einer zweiten Person gibt es **keinen Hardwaretest**. Ein produktives Release ist zusätzlich erst nach dem bestandenen Hardwaretest einschließlich Upgrade und Rollback in Stufe 8 erlaubt.
 
 ## Stufe 8 – Optionaler Test auf echter Hardware
 
-**Diese Stufe ist derzeit ohne NAS nicht ausführbar.** Sie ist kein Pflichtbestandteil einer reinen Software-Evaluation.
+**Diese Stufe ist derzeit ohne NAS nicht ausführbar.** Eine reine Software-Evaluation kann ohne sie abgeschlossen werden; eine Release-Freigabe ist ohne die Abschnitte 8.1 bis 8.6 dagegen nicht möglich.
 
 Niemals mit produktiven Daten arbeiten. Die ausführlichen Schritte stehen in der [Build- und Hardwaretest-Anleitung](ts410-micronas-build-and-hardware-test.md). Diese Anleitung ersetzt keine fachkundige Begleitung.
 
@@ -289,7 +298,19 @@ Die manuellen Schritte aus der Hardwareanleitung werden nur von einer Person aus
 
 **Bei fehlender Lüftersteuerung, unbekannten Platten oder instabilem Boot: Stopp und Recovery vorbereiten.**
 
-### 8.5 Rückweg
+### 8.5 In-place-Upgrade und Rollback
+
+**Voraussetzung:** Ein in Stufe 7 freigegebener Updater und zwei geprüfte Firmware-Versionen sind vorhanden. Derzeit fehlt dieser Updater; dieser Abschnitt ist deshalb noch nicht ausführbar.
+
+- Die Ausgangsversion, Image-Hashes und ein Daten-/Konfigurationsbestand sind dokumentiert.
+- Das Update läuft auf derselben Installation, ohne komplettes Neuaufsetzen und ohne Formatieren der Datenpartition.
+- Nutzdaten, Samba-Freigaben, SSH-Zugang und die ausdrücklich zu übernehmenden Konfigurationen funktionieren nach dem Update weiterhin.
+- Der Rollback auf die vorherige Version ist in einer geeigneten Testumgebung und danach im freigegebenen Hardwaretest mit entbehrlicher Testplatte nachgewiesen.
+- Abbruch- und Stromausfallszenarien sind nur nach separat freigegebener Testmethode geprüft; dabei dürfen keine produktiven Daten verwendet werden.
+
+**Solange ein Updater oder ein Rollback-Nachweis fehlt: Stopp. Die Erstinstallationsanleitung nicht als Update verwenden.**
+
+### 8.6 Rückweg
 
 - QTS-Recovery wurde durchgeführt.
 - QTS startet.
@@ -299,7 +320,7 @@ Erst nach diesem abgeschlossenen Rückweg darf der Hardwaretest als beendet gelt
 
 ### Gate
 
-Der Hardwaretest ist erst bestanden, wenn die Abschnitte 8.1 bis 8.5 vollständig und ohne offenen Stopp-Punkt durchlaufen wurden. Andernfalls gilt er als nicht bestanden und das Ergebnis darf nicht als Hardware-Freigabe verwendet werden.
+Der Hardwaretest ist erst bestanden, wenn die Abschnitte 8.1 bis 8.6 vollständig und ohne offenen Stopp-Punkt durchlaufen wurden. Andernfalls gilt er als nicht bestanden und das Ergebnis darf nicht als Hardware- oder Release-Freigabe verwendet werden.
 
 ## Anhang: Testprotokoll zum Kopieren
 

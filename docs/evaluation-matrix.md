@@ -7,6 +7,7 @@ Die Matrix trennt automatisiert nachgewiesene Eigenschaften von Pruefungen, die 
 | Anforderung | Pruefung ohne NAS | Aktueller Nachweis | Verbleibende Grenze |
 |---|---|---|---|
 | Kernel-Imageformat | `mkimage -l` sowie positive und negative Format-Tests | **Kritisch offen:** Builder erzeugt rohes `zImage + DTB` | In Stufe 1 beheben; vorher keine weiteren Stufen und kein Flashen |
+| In-place-Upgrade der alternativen Firmware | Update-, Daten-/Konfigurationserhalt- und Rollback-Tests auf vorhandener Installation | **Nicht implementiert:** vorhandene Anleitung ist eine destruktive Erstinstallation | Vor Release Pflicht: keine Datenpartition formatieren, Update und Rollback softwareseitig und auf Hardware nachweisen |
 | Security-Stand | Buildroot-, Kernel-, Toolchain- und Go-Review | 2025.02.21 und Linux 6.12.119 sind verfuegbar; Projekt pinnt 2025.02.20/6.12.117 | Vor Release aktualisieren oder Abweichung begruenden |
 | Builder-Syntax und Projektgeruest | `scripts/test-wsl.sh`, GitHub Actions | Automatisiert bestanden | Kein Cross-Build |
 | Kernel-/Initramfs-Slots und SHA256 | Packaging-Tests und `evaluate-built.sh` | Fixture-Tests bestanden; Evaluator vorbereitet | Echte Build-Artefakte noch auswerten |
@@ -29,5 +30,5 @@ Die Matrix trennt automatisiert nachgewiesene Eigenschaften von Pruefungen, die 
 
 1. **Stufe 1:** Kritische uImage- und Formatprobleme schließen.
 2. **Stufen 2 bis 6:** Installation, echte Builds, Artefakt- und Userland-Tests, Fehlerfälle, Security und Reproduzierbarkeit nacheinander bestehen.
-3. **Stufe 7:** Matrix und Testprotokoll vervollständigen und schriftliches Go einer zweiten Person einholen.
-4. **Stufe 8:** Erst danach die optionale Hardwareanleitung mit ausschliesslicher Testplatte und vorbereitetem Recovery-Weg beginnen.
+3. **Stufe 7:** Matrix und Testprotokoll vervollständigen, den In-place-Upgrade-Pfad softwareseitig nachweisen und schriftliches Go einer zweiten Person einholen.
+4. **Stufe 8:** Erst danach die optionale Hardwareanleitung mit ausschliesslicher Testplatte und vorbereitetem Recovery-Weg beginnen; für eine Release-Freigabe zusätzlich In-place-Upgrade und Rollback in Abschnitt 8.5 nachweisen.
